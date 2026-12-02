@@ -13,7 +13,7 @@ require (
 	github.com/go-filesystems/cab v0.3.2
 	github.com/go-filesystems/cpio v0.8.0
 	github.com/go-filesystems/detect v0.6.0
-	github.com/go-filesystems/hfsplus v0.20.1
+	github.com/go-filesystems/hfsplus v0.21.0
 	github.com/go-filesystems/interface v0.6.0
 	github.com/go-filesystems/iso9660 v0.5.2
 	github.com/go-filesystems/overlay v0.4.0
@@ -25,7 +25,7 @@ require (
 	github.com/go-filesystems/xar v0.3.0
 	github.com/klauspost/compress v1.20.5
 	github.com/pierrec/lz4/v4 v4.1.34
-	github.com/ulikunitz/xz v0.5.17
+	github.com/ulikunitz/xz v0.5.18
 )
 
 require (
