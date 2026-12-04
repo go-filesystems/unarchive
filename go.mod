@@ -24,7 +24,7 @@ require (
 	github.com/go-filesystems/warc v0.3.0
 	github.com/go-filesystems/xar v0.3.0
 	github.com/klauspost/compress v1.20.5
-	github.com/pierrec/lz4/v4 v4.1.34
+	github.com/pierrec/lz4/v4 v4.1.35
 	github.com/ulikunitz/xz v0.5.18
 )
 
