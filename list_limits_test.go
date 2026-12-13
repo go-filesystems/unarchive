@@ -16,10 +16,17 @@ import (
 // listing of it recursed until the Go stack ran out, which is a fatal error.
 type endlessFS struct {
 	fakeFS
-	wide int // entries per directory; 0 means one subdirectory
+	wide  int // entries per directory; 0 means one subdirectory
+	calls int
 }
 
 func (e *endlessFS) ListDir(string) ([]filesystem.DirEntry, error) {
+	// A walk that has no ceiling would never return; this one gives up, loudly
+	// and with another error, so a missing ceiling fails the test instead of
+	// hanging it.
+	if e.calls++; e.calls > 5000 {
+		return nil, errors.New("bottomless: the walk had no depth ceiling")
+	}
 	if e.wide > 0 {
 		out := make([]filesystem.DirEntry, e.wide)
 		for i := range out {
