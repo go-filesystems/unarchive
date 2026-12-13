@@ -154,9 +154,8 @@ func walk(fsys filesystem.Filesystem, opener filesystem.Opener, dir, absDest str
 		// question. That is how "a/../../escaped.txt" passed: the archive listed
 		// a directory called "..", join turned "a/.." into ".", and the result
 		// sat inside the destination while the walk climbed out of it.
-		if name := e.Name(); name == "" || name == "." || name == ".." ||
-			strings.ContainsAny(name, `/\`) {
-			return fmt.Errorf("%q in %q: %w", name, displayDir(dir), ErrEscapes)
+		if err := checkName(e.Name(), dir); err != nil {
+			return err
 		}
 		inner := path.Join(dir, e.Name())
 		target, err := resolve(absDest, inner)
@@ -451,26 +450,43 @@ type Entry struct {
 // It walks the same way Extract does -- and refuses the same names, so a person
 // who lists before extracting is told about an entry that would leave the
 // destination BEFORE several gigabytes land somewhere.
+//
+// It is bounded like Extract: the entry count and the depth stop at
+// DefaultMaxEntries and DefaultMaxDepth, so a hostile archive cannot make a
+// listing cost more than an extraction of it would be allowed to. Use
+// [ListLimits] to choose other ceilings.
 func List(fsys filesystem.Filesystem) ([]Entry, error) {
+	return ListLimits(fsys, Options{})
+}
+
+// ListLimits is [List] with the MaxEntries and MaxDepth of opt (zero means the
+// default, negative removes the limit). The other fields are not used.
+func ListLimits(fsys filesystem.Filesystem, opt Options) ([]Entry, error) {
 	var out []Entry
-	err := listDir(fsys, "", &out)
+	err := listDir(fsys, "", &out, opt, 0)
 	return out, err
 }
 
-func listDir(fsys filesystem.Filesystem, dir string, out *[]Entry) error {
+func listDir(fsys filesystem.Filesystem, dir string, out *[]Entry, opt Options, depth int) error {
+	if max := limit(int64(opt.MaxDepth), DefaultMaxDepth); max >= 0 && int64(depth) > max {
+		return fmt.Errorf("%s is %d levels deep, the limit is %d: %w", displayDir(dir), depth, max, ErrTooLarge)
+	}
 	entries, err := fsys.ListDir(dir)
 	if err != nil {
 		return fmt.Errorf("%s: %w", displayDir(dir), err)
 	}
+	maxEntries := limit(int64(opt.MaxEntries), DefaultMaxEntries)
 	for _, e := range entries {
-		if name := e.Name(); name == "" || name == "." || name == ".." ||
-			strings.ContainsAny(name, `/\`) {
-			return fmt.Errorf("%q in %q: %w", name, displayDir(dir), ErrEscapes)
+		if maxEntries >= 0 && int64(len(*out)) >= maxEntries {
+			return fmt.Errorf("more than %d entries: %w", maxEntries, ErrTooLarge)
+		}
+		if err := checkName(e.Name(), dir); err != nil {
+			return err
 		}
 		inner := path.Join(dir, e.Name())
 		if e.FileType() == fileTypeDir {
 			*out = append(*out, Entry{Path: inner, Dir: true})
-			if err := listDir(fsys, inner, out); err != nil {
+			if err := listDir(fsys, inner, out, opt, depth+1); err != nil {
 				return err
 			}
 			continue
