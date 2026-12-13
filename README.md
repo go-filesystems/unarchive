@@ -96,9 +96,9 @@ shape rather than a choice here: `iso9660.Builder.AddFile` takes a `[]byte`. And
 ISO 9660 without Rock Ridge or Joliet upper-cases names and cannot carry a long
 one — the builder writes neither extension.
 
-Not written: **RAR**, because no free writer exists, and **`.Z`**, because a new
-`.Z` is a file nobody should be making — `gzip`, `xz` and `zstd` all compress
-better and are read everywhere. Both say which and why:
+Not written: **`.Z`**, because a new `.Z` is a file nobody should be making —
+`gzip`, `xz` and `zstd` all compress better and are read everywhere. (A `.rar` is
+written, stored only; see above.) The refusal says which and why:
 
 ```
 $ unarchive -o out.tar.Z film.tar.Z
@@ -336,8 +336,9 @@ per megabyte, never per byte).
 | what the archive asks for | limit | default | on excess |
 |---|---|---|---|
 | bytes `Extract` writes | `Options.MaxBytes` | 64 GiB | `ErrTooLarge`; an entry declaring more than is left is refused before its file is created |
-| entries `Extract` creates | `Options.MaxEntries` | 4,194,304 | `ErrTooLarge` |
-| depth `Extract` recurses to | `Options.MaxDepth` | 1024 | `ErrTooLarge` (a Go stack that runs out is fatal, not recoverable) |
+| entries `Extract` creates, or `List` reports | `Options.MaxEntries` (`ListLimits` for `List`) | 4,194,304 | `ErrTooLarge` |
+| depth `Extract` or `List` recurses to | `Options.MaxDepth` (`ListLimits` for `List`) | 1024 | `ErrTooLarge` (a Go stack that runs out is fatal, not recoverable) |
+| names Windows cannot store as written (`CON`, `NUL`, `a:b`, trailing dot or space) | refused when the program runs on Windows | | `ErrEscapes` |
 | paths an index holds (tar, ar, cpio) | `DefaultLimits.MaxEntries` | 1,048,576, directories included | `ErrTooLarge` |
 | a GNU sparse tar entry's expanded size, per entry and summed over the archive | `DefaultLimits.MaxReadFile` | 1 GiB | `ErrTooLarge`, when the archive is opened (holes are expanded in memory) |
 | one path | fixed | 4096 bytes | `ErrTooLarge` |
